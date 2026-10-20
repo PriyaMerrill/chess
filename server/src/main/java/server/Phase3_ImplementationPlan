@@ -1,0 +1,21 @@
+Tight Plan
+
+-There are 7 endpoints
+-they have the same 3 hop path
+1. Handler: speaks http, pulls JSON out of the request with Gson, calls a service method, turns the result or exception back into a status code and JSON
+2. Service: Brain of this whole thing, checks the rules of the endpoint, talks to the DAOs
+3. DAO: Dumb storage, put a user in and get a user out, interface with a memory implementation
+
+
+Steps plan:
+- Getting Started setup
+- model records
+- DAO interfaces and memory implementations
+- clear and register end to end with a service test
+- login
+- logout
+- create game
+- list games
+- join game
+- positive and negative service tests
+- StandardAPITests, JaCoCo
