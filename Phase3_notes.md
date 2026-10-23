@@ -1,0 +1,2 @@
+- package line must match folder path under a source root
+- 3 kinds of roots: java, test, resources
