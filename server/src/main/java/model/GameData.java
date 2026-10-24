@@ -7,6 +7,6 @@ import chess.ChessGame;
 //has both teams usernames
 //names the game
 //has the actual game
-public record GameData(int gameID, String whiteName, String blackName, String gameName, ChessGame game) {
+public record GameData(int gameID, String whiteUsername, String blackUsername, String gameName, ChessGame game) {
 
 }
