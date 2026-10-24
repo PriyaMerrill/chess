@@ -19,3 +19,25 @@ DAOs:
 - dumb storage
 - saves but doesnt care how its stored
 - store in Java Collections in memory
+
+HashMaps:
+- A HashMap stores key to value pairs
+- Lookup, insert, and remove by key
+- find something with this ID
+- put(key, value) inserts or replaces
+- get(key) returns null when a key isnt there
+- null can mean not found
+- remove(key) deletes one entry, clear() empties the map
+- values() hands back a Collection view of everything stored wwithout copying
+- The key type is whatever things are being looked up by
+- Pick the ky first, the map follows
+
+Storage layer: 3 interfaces, 3 memory classes
+
+The service layer: the brain
+- clear and register
+- service class has calls to the DAOs it needs
+- one method per endpoint
+- checks the rules, calls DAOs, returns a result
+- never sees HTTP
+- throws an exception that names the problem
