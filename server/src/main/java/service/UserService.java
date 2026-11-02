@@ -36,4 +36,27 @@ public class UserService {
         authDAO.createAuth(auth);
         return auth;
     }
+
+    public AuthData login(UserData user) throws UnauthorizedActionException, DataAccessException{
+        //get the account name
+        UserData dataStored = userDAO.getUser(user.username());
+        //check if null and make sure password and user are right
+        if (dataStored == null || !dataStored.password().equals(user.password())){
+            throw new UnauthorizedActionException("Error: unauthorized");
+        }
+        //new session for the user
+        String token = UUID.randomUUID().toString();
+        AuthData auth = new AuthData(token, user.username());
+        authDAO.createAuth(auth);
+        return auth;
+    }
+
+    public void logout(String authToken) throws UnauthorizedActionException, DataAccessException{
+        //cant logout if not logged in
+        if (authDAO.getAuth(authToken) == null){
+            throw new UnauthorizedActionException("Error: unauthorized");
+        }
+        //get rid of the session and token
+        authDAO.deleteAuth(authToken);
+    }
 }
