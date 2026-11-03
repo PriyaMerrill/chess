@@ -41,3 +41,14 @@ The service layer: the brain
 - checks the rules, calls DAOs, returns a result
 - never sees HTTP
 - throws an exception that names the problem
+
+Handlers and routes:
+- handler is the glue between HTTP and services
+- handler reads request, calls a service method, write the response
+- no rules of its own
+- error handling lives in one place
+- Javalin allows registering a handler per exception type
+- there's an API to match
+Steps
+- wire Server.java
+- ClearHandler
