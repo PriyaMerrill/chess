@@ -41,4 +41,33 @@ public class GameService {
         authExists(authToken);
         return gameDAO.listGames();
     }
+
+    public void joinGame(String authToken, String playerTeam, int gameID) throws UnauthorizedActionException, BadRequestException, AlreadyTakenException, DataAccessException{
+        //first authData has to exist
+        AuthData auth = authExists(authToken);
+        //second get the game from a specific id
+        GameData game = gameDAO.getGame(gameID);
+        if(game == null){
+            throw new BadRequestException("Error: bad request");
+        }
+        //third make sure the player is on a real team
+        if (!"WHITE".equals(playerTeam) && !"BLACK".equals(playerTeam)) {
+            throw new BadRequestException("Error: bad request");
+        }
+        //fourth make sure the chosen spot is empty and put this username is
+        GameData update;
+        if(playerTeam.equals("WHITE")){
+            if(game.whiteUsername() != null){
+                throw new AlreadyTakenException("Error: already taken");
+            }
+            update = new GameData(game.gameID(), auth.username(), game.blackUsername(), game.gameName(), game.game());
+        } else {
+            if (game.blackUsername() != null){
+                throw new AlreadyTakenException("Error: already taken");
+            }
+            update = new GameData(game.gameID(), game.whiteUsername(), auth.username(), game.gameName(), game.game());
+        }
+        //fifth make the game info current
+        gameDAO.updateGame(update);
+    }
 }
