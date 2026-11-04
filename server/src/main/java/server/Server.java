@@ -2,6 +2,7 @@ package server;
 
 import com.google.gson.Gson;
 import dataaccess.*;
+import dataaccess.sql.DatabaseInitialize;
 import io.javalin.*;
 import service.*;
 import io.javalin.http.Context;
@@ -15,6 +16,12 @@ public class Server {
 
     // Register endpoints and exception handlers
     public Server() {
+        try {
+            DatabaseInitialize.createTables();
+        } catch (DataAccessException ex){
+            throw new RuntimeException(ex);
+        }
+
         //get each DAO to share
         UserDAO userDAO = new MemoryUserDAO();
         AuthDAO authDAO = new MemoryAuthDAO();

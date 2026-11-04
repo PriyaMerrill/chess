@@ -1,5 +1,10 @@
 package dataaccess.sql;
 
+import dataaccess.DataAccessException;
+import dataaccess.DatabaseManager;
+
+import java.sql.SQLException;
+
 public class DatabaseInitialize {
     //1 string per table
     private static final String[] CREATE_STATEMENTS = {
@@ -15,9 +20,10 @@ public class DatabaseInitialize {
         //auth
             """
         CREATE TABLE IF NOT EXISTS auth (
-        authToken VARCHAR(255) NOT NULL,
-        username VARCHAR(255) NOT NULL,
-        PRIMARY KEY (authToken)
+            authToken VARCHAR(255) NOT NULL,
+            username VARCHAR(255) NOT NULL,
+            PRIMARY KEY (authToken)
+        )
 """,
         //game
             """
@@ -31,4 +37,18 @@ public class DatabaseInitialize {
         )
 """
     };
+
+    public static void createTables() throws DataAccessException {
+        DatabaseManager.createDatabase();
+
+        try(var conn = DatabaseManager.getConnection()) {
+            for (String statement : CREATE_STATEMENTS) {
+                try (var preparedStatement = conn.prepareStatement(statement)) {
+                    preparedStatement.executeUpdate();
+                }
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("Error: unable to create tables", ex);
+        }
+    }
 }
