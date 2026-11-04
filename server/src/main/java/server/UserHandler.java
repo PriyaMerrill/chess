@@ -1,7 +1,6 @@
 package server;
 
 import com.google.gson.Gson;
-import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import model.AuthData;
 import model.UserData;
@@ -11,7 +10,7 @@ import service.UnauthorizedActionException;
 import service.UserService;
 import io.javalin.http.Context;
 
-import javax.xml.crypto.Data;
+import java.util.Map;
 
 public class UserHandler {
     private final UserService service;
@@ -32,6 +31,12 @@ public class UserHandler {
         UserData user = gson.fromJson(context.body(), UserData.class);
         AuthData auth = service.login(user);
         responseBody(context, auth);
+    }
+
+    public void logout(Context context) throws UnauthorizedActionException, DataAccessException{
+        String token = context.header("authorization");
+        service.logout(token);
+        responseBody(context, Map.of());
     }
 
     //turn the object into json response body
