@@ -37,10 +37,14 @@ public class UserService {
         return auth;
     }
 
-    public AuthData login(UserData user) throws UnauthorizedActionException, DataAccessException{
+    public AuthData login(UserData user) throws UnauthorizedActionException, DataAccessException, BadRequestException{
         //get the account name
         UserData dataStored = userDAO.getUser(user.username());
         //check if null and make sure password and user are right
+        if (user.username() == null || user.password() == null){
+            throw new BadRequestException("Error: bad request");
+        }
+
         if (dataStored == null || !dataStored.password().equals(user.password())){
             throw new UnauthorizedActionException("Error: unauthorized");
         }

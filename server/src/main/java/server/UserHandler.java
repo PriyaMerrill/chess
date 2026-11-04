@@ -27,7 +27,7 @@ public class UserHandler {
         responseBody(context, auth);
     }
 
-    public void login(Context context) throws UnauthorizedActionException, DataAccessException{
+    public void login(Context context) throws UnauthorizedActionException, DataAccessException, BadRequestException{
         UserData user = gson.fromJson(context.body(), UserData.class);
         AuthData auth = service.login(user);
         responseBody(context, auth);

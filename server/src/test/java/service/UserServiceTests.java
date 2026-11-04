@@ -68,4 +68,10 @@ public class UserServiceTests {
     public void logoutBadTokenFails(){
         Assertions.assertThrows(UnauthorizedActionException.class, () -> service.logout("not a real token"));
     }
+
+    @Test
+    public void loginMissingFieldFails(){
+        UserData user = new UserData("priya", null, null);
+        Assertions.assertThrows(BadRequestException.class, () -> service.login(user));
+    }
 }
