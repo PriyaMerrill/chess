@@ -1,15 +1,19 @@
 package server;
 
+import com.google.gson.Gson;
 import dataaccess.*;
 import io.javalin.*;
-import service.ClearService;
-import service.GameService;
-import service.UserService;
+import service.*;
+import io.javalin.http.Context;
+
+import java.util.Map;
 
 public class Server {
 
     private final Javalin javalin;
+    private final Gson gson = new Gson();
 
+    // Register endpoints and exception handlers
     public Server() {
         //get each DAO to share
         UserDAO userDAO = new MemoryUserDAO();
@@ -20,11 +24,36 @@ public class Server {
         GameService gameService = new GameService(authDAO, gameDAO);
         ClearService clearService = new ClearService(userDAO, authDAO, gameDAO);
 
+        ClearHandler clearHandler = new ClearHandler(clearService);
+        UserHandler userHandler = new UserHandler(userService);
+        GameHandler gameHandler = new GameHandler(gameService);
+
 
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
-        // Register endpoints and exception handlers
+        //method and path to handler method
+        javalin.delete("/db", clearHandler::clear);
+        javalin.post("/user", userHandler::register);
+        javalin.post("/session", userHandler::login);
+        javalin.delete("/session", userHandler::logout);
+        javalin.get("/game", gameHandler::listGames);
+        javalin.post("/game", gameHandler::createGame);
+        javalin.put("/game", gameHandler::joinGame);
 
+        //Exception to status code
+        javalin.exception(BadRequestException.class, (e,context) -> error(context, 400, e.getMessage()));
+        javalin.exception(UnauthorizedActionException.class,(e, context) -> error(context, 401, e.getMessage()));
+        javalin.exception(AlreadyTakenException.class, (e, context) -> error(context, 403, e.getMessage()));
+        javalin.exception(DataAccessException.class, (e,context) -> error(context, 500, e.getMessage()));
+        javalin.exception(Exception.class, (e, context) -> error(context, 500, "Error: " + e.getMessage()));
+
+    }
+
+    //easier to write the message with error method to use
+    private void error(Context context, int status, String message){
+        context.status(status);
+        context.contentType("application/json");
+        context.result(gson.toJson(Map.of("message", message)));
     }
 
     public int run(int desiredPort) {
