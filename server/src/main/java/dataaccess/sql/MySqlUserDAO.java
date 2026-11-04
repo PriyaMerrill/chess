@@ -19,8 +19,8 @@ public class MySqlUserDAO implements UserDAO {
             try (var rs = stmt.executeQuery()) {
                 if (rs.next()) {
                     return new UserData(
-                            rs.getString("username");
-                    rs.getString("password");
+                            rs.getString("username"),
+                    rs.getString("password"),
                     rs.getString("email"));
                 }
                 return null;
