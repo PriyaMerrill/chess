@@ -2,7 +2,10 @@ package server;
 
 import com.google.gson.Gson;
 import dataaccess.*;
-import dataaccess.sql.DatabaseInitialize;
+import dataaccess.sql.*;
+import dataaccess.sql.MySqlAuthDAO;
+import dataaccess.sql.MySqlGameDAO;
+import dataaccess.sql.MySqlUserDAO;
 import io.javalin.*;
 import service.*;
 import io.javalin.http.Context;
@@ -22,10 +25,10 @@ public class Server {
             throw new RuntimeException(ex);
         }
 
-        //get each DAO to share
-        UserDAO userDAO = new MemoryUserDAO();
-        AuthDAO authDAO = new MemoryAuthDAO();
-        GameDAO gameDAO = new MemoryGameDAO();
+        //changed to sql DAOs
+        UserDAO userDAO = new MySqlUserDAO();
+        AuthDAO authDAO = new MySqlAuthDAO();
+        GameDAO gameDAO = new MySqlGameDAO();
 
         UserService userService = new UserService(userDAO, authDAO);
         GameService gameService = new GameService(authDAO, gameDAO);

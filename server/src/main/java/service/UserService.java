@@ -5,6 +5,9 @@ import model.AuthData;
 import model.UserData;
 import java.util.UUID;
 
+//never store real password store hash
+import org.mindrot.jbcrypt.BCrypt;
+
 public class UserService {
     private final UserDAO userDAO;
     private final AuthDAO authDAO;
@@ -25,8 +28,9 @@ public class UserService {
             throw new AlreadyTakenException("Error: already taken");
         }
 
-        //third save the account
-        userDAO.createUser(user);
+        //third hash the password so its safe in storage
+        String hash = BCrypt.hashpw(user.password(), BCrypt.gensalt());
+        userDAO.createUser(new UserData(user.username(), hash, user.email()));
 
         //fourth make a new random token for this session
         String token = UUID.randomUUID().toString();
@@ -45,7 +49,7 @@ public class UserService {
             throw new BadRequestException("Error: bad request");
         }
 
-        if (dataStored == null || !dataStored.password().equals(user.password())){
+        if (dataStored == null || !BCrypt.checkpw(user.password(), dataStored.password())) {
             throw new UnauthorizedActionException("Error: unauthorized");
         }
         //new session for the user
