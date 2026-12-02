@@ -9,3 +9,16 @@ Plan
 - build repl, prelogin commands then postlogin
 - draw the board for both team perspectives
 - test with all kinds of good and bad inputs
+
+Facade does register:
+1. Turn the Java data into JSON text for the request body. Same for login, except login does not include an email.
+2. Send an HTTP POST request to the server with the JSON body. Different endpoint (/user for register, /session for login).
+3. Receive the HTTP response and check the status code to determine whether the request succeeded. Same for login.
+4. Deserialize the JSON response into an AuthData object. Same for login.
+   Logout: 
+   - Send a DELETE request to /session with no request body
+   - Include the auth token in the Authorization header so the server knows which session to end
+   - Check the response status, but there is no AuthData object to deserialize
+
+key new ideas:
+- <T> lets caller choose return type
