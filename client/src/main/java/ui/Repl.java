@@ -41,6 +41,6 @@ public class Repl {
     //show current user state
     private void printPrompt(){
         String state = client.isLoggedIn() ? "[LOGGED_IN]" : "[LOGGED_OUT]";
-        System.out.println("\n" + state + " >>> ");
+        System.out.print("\n" + state + " >>> ");
     }
 }
