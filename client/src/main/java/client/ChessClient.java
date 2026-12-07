@@ -1,7 +1,10 @@
 package client;
 
+import chess.ChessBoard;
+import chess.ChessGame;
 import model.AuthData;
 import model.GameData;
+import ui.DrawBoard;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,7 +45,7 @@ public class ChessClient {
                 };
             }
             return switch (command) {
-                case "logout" -> logout();
+                case "logout" -> logout(params);
                 case "create" -> createGame(params);
                 case "list" -> listGames();
                 case "play" -> playGame(params);
@@ -79,28 +82,122 @@ public class ChessClient {
 
     private String register(String[] params) throws ResponseException{
         //check params lenght
+        if(params.length != 3){
+            return "register <USERNAME> <PASSWORD> <EMAIL>";
+        }
+        AuthData auth = facade.register(params[0], params[1], params[2]);
+        authToken = auth.authToken();
+        return "Registered and logged in as " + auth.username();
     }
 
     private String login(String[] params) throws ResponseException{
         if (params.length != 2){
-            return "Usage: login <USERNAME> <PASSWORD>";
+            return "login <USERNAME> <PASSWORD>";
         }
         AuthData auth = facade.login(params[0], params[1]);
         authToken = auth.authToken();
         return "Logged in as " + auth.username();
     }
+
     private String logout(String[] params) throws ResponseException{
         if (params.length != 0){
-            return "Usage: logout";
+            return "logout";
         }
         facade.logout(authToken);
         authToken = null;
+        lastGames = new ArrayList<>();
         return "Logged out";
     }
-    private String createGame(String[] params) throws ResponseException{}
-    private String listGames() throws ResponseException{}
-    private String playGame(String[] params) throws ResponseException{}
-    private String observeGame(String[] params) throws ResponseException{}
+
+    private String createGame(String[] params) throws ResponseException{
+        //needs the game name only
+        if (params.length != 1){
+            return "create <NAME>";
+        }
+        //server creates game and facade returns new game's id
+        facade.createGame(authToken, params[0]);
+        return "New game " + params[0];
+    }
+
+    private String listGames() throws ResponseException{
+        //get all games from server and store them
+        //make sure each game gets a fixed position that can be looked up later
+        lastGames= new ArrayList<>(facade.listGames(authToken));
+        if (lastGames.isEmpty()){
+            return "No games yet. Use create <NAME> to make one.";
+        }
+        StringBuilder output = new StringBuilder();
+        //build string piece by piece in a loop
+        for (int i=0; i< lastGames.size(); i++){
+            GameData game = lastGames.get(i);
+            int number = i+1;
+            //game shows number, name, and who has each color
+            output.append(number).append(". ").append(game.gameName()).append(" - White:").append(playerName(game.whiteUsername())).append(", Black:").append(playerName(game.blackUsername())).append("\n");
+        }
+        return output.toString();
+    }
+    //empty seat from server is null
+    private String playerName(String username){
+        if (username == null){
+            return ("open");
+        }
+        return username;
+    }
+
+    private String playGame(String[] params) throws ResponseException{
+        //join a game from the last list and makes the board
+        if(params.length != 2){
+            return "play <NUMBER> <WHITE|BLACK>";
+        }
+        //make the real game
+        GameData game = realGameNumber(params[0]);
+        if(game == null){
+            return "That's not a game number from the list. Check the list to see the games.";
+        }
+        //Accept all ways of whute and black
+        String color = params[1].toUpperCase();
+        if (!color.equals("WHITE") &&!color.equals("BLACK")){
+            return "Color must be WHITE or BLACK.";
+        }
+        //talk to the server with the game id and draw up the game
+        facade.joinGame(authToken, color, game.gameID());
+        ChessGame.TeamColor direction = ChessGame.TeamColor.valueOf(color);
+        return "Joined " + game.gameName() + " as " + color + "\n" + makeStartBoard(direction);
+    }
+
+    private String observeGame(String[] params) throws ResponseException{
+        //just shows a game's board
+        if (params.length != 1){
+            return "observe <NUMBER>";
+        }
+        GameData game = realGameNumber(params[0]);
+        if (game == null){
+            return "That's not a game number from the list. Check the list to see the games.";
+        }
+        return "Observing " + game.gameName() + "\n" + makeStartBoard(ChessGame.TeamColor.WHITE);
+    }
+
+    //convert what they user entered into that game from the last list
+    private GameData realGameNumber(String text){
+        int number;
+        try {
+            number = Integer.parseInt(text);
+        } catch (NumberFormatException exception){
+            return null;
+        }
+
+        if(number < 1 || number > lastGames.size()){
+            return null;
+        }
+        return lastGames.get(number - 1);
+    }
+
+    //draw start position
+    private String makeStartBoard(ChessGame.TeamColor direction){
+        ChessBoard board = new ChessBoard();
+        board.resetBoard();
+        return DrawBoard.draw(board, direction);
+    }
 
     //Repl builds prompt
     public boolean isLoggedIn(){
