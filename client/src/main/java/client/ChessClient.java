@@ -9,7 +9,6 @@ import ui.DrawBoard;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 public class ChessClient {
     private final ServerFacade facade;
@@ -63,7 +62,7 @@ public class ChessClient {
     private String help() {
         if(!isLoggedIn()){
             return """
-                    register <USERNAME> <PASSWORD> <EMAIL> - create and account
+                    register <USERNAME> <PASSWORD> <EMAIL> - create an account
                     login <USERNAME> <PASSWORD> - sign in
                     quit - exit
                     help - show list
@@ -83,7 +82,7 @@ public class ChessClient {
     private String register(String[] params) throws ResponseException{
         //check params lenght
         if(params.length != 3){
-            return "register <USERNAME> <PASSWORD> <EMAIL>";
+            return "Usage: register <USERNAME> <PASSWORD> <EMAIL>";
         }
         AuthData auth = facade.register(params[0], params[1], params[2]);
         authToken = auth.authToken();
@@ -92,7 +91,7 @@ public class ChessClient {
 
     private String login(String[] params) throws ResponseException{
         if (params.length != 2){
-            return "login <USERNAME> <PASSWORD>";
+            return "Usage: login <USERNAME> <PASSWORD>";
         }
         AuthData auth = facade.login(params[0], params[1]);
         authToken = auth.authToken();
@@ -101,7 +100,7 @@ public class ChessClient {
 
     private String logout(String[] params) throws ResponseException{
         if (params.length != 0){
-            return "logout";
+            return "Usage: logout";
         }
         facade.logout(authToken);
         authToken = null;
@@ -112,7 +111,7 @@ public class ChessClient {
     private String createGame(String[] params) throws ResponseException{
         //needs the game name only
         if (params.length != 1){
-            return "create <NAME>";
+            return "Usage: create <NAME>";
         }
         //server creates game and facade returns new game's id
         facade.createGame(authToken, params[0]);
@@ -132,14 +131,19 @@ public class ChessClient {
             GameData game = lastGames.get(i);
             int number = i+1;
             //game shows number, name, and who has each color
-            output.append(number).append(". ").append(game.gameName()).append(" - White:").append(playerName(game.whiteUsername())).append(", Black:").append(playerName(game.blackUsername())).append("\n");
+            output.append(number).append(". ")
+                    .append(game.gameName())
+                    .append(" - White:")
+                    .append(playerName(game.whiteUsername()))
+                    .append(", Black:").append(playerName(game.blackUsername()))
+                    .append("\n");
         }
         return output.toString();
     }
     //empty seat from server is null
     private String playerName(String username){
         if (username == null){
-            return ("open");
+            return "open";
         }
         return username;
     }
@@ -147,7 +151,7 @@ public class ChessClient {
     private String playGame(String[] params) throws ResponseException{
         //join a game from the last list and makes the board
         if(params.length != 2){
-            return "play <NUMBER> <WHITE|BLACK>";
+            return "Usage: play <NUMBER> <WHITE|BLACK>";
         }
         //make the real game
         GameData game = realGameNumber(params[0]);
@@ -165,10 +169,10 @@ public class ChessClient {
         return "Joined " + game.gameName() + " as " + color + "\n" + makeStartBoard(direction);
     }
 
-    private String observeGame(String[] params) throws ResponseException{
+    private String observeGame(String[] params) {
         //just shows a game's board
         if (params.length != 1){
-            return "observe <NUMBER>";
+            return "Usage: observe <NUMBER>";
         }
         GameData game = realGameNumber(params[0]);
         if (game == null){
