@@ -21,3 +21,7 @@ Implementation plan:
 9. Client WebSocket connection
 10. Gameplay commands (come back to this to know which ones for sure to do)
 11. Play a full game with three client windows
+
+UserGameCommand and ServerMessage already exist
+-my classes just have to add one field
+-subclasses that extend the big one
