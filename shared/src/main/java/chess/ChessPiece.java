@@ -1,6 +1,6 @@
 package chess;
 
-import chess.PieceMoves.*;
+import chess.moves.*;
 
 import java.util.ArrayList;
 import java.util.Collection;

@@ -62,161 +62,117 @@ public class ChessGame {
      * startPosition
      */
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
-        //get piece and return null if no piece
-        //get moves for piece and have a list
-        //check if en passant or castling can be added
-        //for each piece that might move:
-        //make a copy board and actually move the piece
-        //if that piece team is not in check on the copy board add it to validMoves
-        //return validMoves
-
+        //no piece on this square is nothing to move
         ChessPiece piece = board.getPiece(startPosition);
-        if(piece == null){
+        if (piece == null){
             return null;
         }
-
+        //first every move the piece could make
         Collection<ChessMove> potentialMoves = new ArrayList<>(piece.pieceMoves(board, startPosition));
+        //special moves
+        addEnPassantMove(piece, startPosition, potentialMoves);
+        addCastlingMoves(piece, startPosition, potentialMoves);
+        //keep moves that dont leave king in check
         Collection<ChessMove> validMoves = new ArrayList<>();
-
-        //check for en passant
-        if (piece.getPieceType() == ChessPiece.PieceType.PAWN && lastMove != null){
-            ChessPosition lastStart = lastMove.getStartPosition();
-            ChessPosition lastEnd = lastMove.getEndPosition();
-            ChessPiece lastPiece = board.getPiece(lastEnd);
-
-            if (lastPiece != null
-                    && lastPiece.getPieceType() == ChessPiece.PieceType.PAWN
-                    && lastPiece.getTeamColor() != piece.getTeamColor()
-                    && lastStart.getColumn() == lastEnd.getColumn()
-                    && Math.abs(lastStart.getRow() - lastEnd.getRow()) == 2
-                    && lastEnd.getRow() == startPosition.getRow()
-                    && Math.abs(lastEnd.getColumn() - startPosition.getColumn()) == 1) {
-
-                int direction;
-                if (piece.getTeamColor() == TeamColor.WHITE){
-                    direction = 1;
-                } else {
-                    direction = -1;
-                }
-
-                ChessPosition enPassant = new ChessPosition(
-                        startPosition.getRow() + direction,
-                        lastEnd.getColumn()
-                );
-
-                if (board.getPiece(enPassant) == null){
-                    potentialMoves.add(new ChessMove(startPosition, enPassant, null));
-                }
-            }
-        }
-
-        //check for castling
-        if (piece.getPieceType() == ChessPiece.PieceType.KING) {
-            int row;
-            boolean kingMoved;
-
-            if (piece.getTeamColor() == TeamColor.WHITE) {
-                row = 1;
-                kingMoved = whiteKingMove;
-            } else {
-                row = 8;
-                kingMoved = blackKingMove;
-            }
-
-            //king has to be at start spot, not moved before, and not in check
-            if (!kingMoved
-                    && startPosition.getRow() == row
-                    && startPosition.getColumn() == 5
-                    && !isInCheck(piece.getTeamColor())) {
-
-                //check left side castle
-                boolean leftRookMoved;
-                if (piece.getTeamColor() == TeamColor.WHITE) {
-                    leftRookMoved = whiteLeftRookMove;
-                } else {
-                    leftRookMoved = blackLeftRookMove;
-                }
-
-                ChessPosition leftRookPos = new ChessPosition(row, 1);
-                ChessPiece leftRook = board.getPiece(leftRookPos);
-
-                if (!leftRookMoved
-                        && leftRook != null
-                        && leftRook.getPieceType() == ChessPiece.PieceType.ROOK
-                        && leftRook.getTeamColor() == piece.getTeamColor()
-                        && board.getPiece(new ChessPosition(row, 2)) == null
-                        && board.getPiece(new ChessPosition(row, 3)) == null
-                        && board.getPiece(new ChessPosition(row, 4)) == null) {
-
-                    //check if king can move through this spot without check
-                    ChessBoard boardCopy = board.copyOfBoard();
-                    ChessMove oneStep = new ChessMove(
-                            startPosition,
-                            new ChessPosition(row, 4),
-                            null
-                    );
-
-                    actuallyMove(boardCopy, oneStep);
-
-                    if (!isInCheck(piece.getTeamColor(), boardCopy)) {
-                        potentialMoves.add(new ChessMove(
-                                startPosition,
-                                new ChessPosition(row, 3),
-                                null
-                        ));
-                    }
-                }
-
-                //check right side castle
-                boolean rightRookMoved;
-                if (piece.getTeamColor() == TeamColor.WHITE) {
-                    rightRookMoved = whiteRightRookMove;
-                } else {
-                    rightRookMoved = blackRightRookMove;
-                }
-
-                ChessPosition rightRookPos = new ChessPosition(row, 8);
-                ChessPiece rightRook = board.getPiece(rightRookPos);
-
-                if (!rightRookMoved
-                        && rightRook != null
-                        && rightRook.getPieceType() == ChessPiece.PieceType.ROOK
-                        && rightRook.getTeamColor() == piece.getTeamColor()
-                        && board.getPiece(new ChessPosition(row, 6)) == null
-                        && board.getPiece(new ChessPosition(row, 7)) == null) {
-
-                    //check if king can move through this spot without check
-                    ChessBoard boardCopy = board.copyOfBoard();
-                    ChessMove oneStep = new ChessMove(
-                            startPosition,
-                            new ChessPosition(row, 6),
-                            null
-                    );
-
-                    actuallyMove(boardCopy, oneStep);
-
-                    if (!isInCheck(piece.getTeamColor(), boardCopy)) {
-                        potentialMoves.add(new ChessMove(
-                                startPosition,
-                                new ChessPosition(row, 7),
-                                null
-                        ));
-                    }
-                }
-            }
-        }
-
-        //check every potential move to make sure it doesnt leave the king in check
         for(ChessMove move : potentialMoves){
+            //test out the move on a board copy
             ChessBoard boardCopy = board.copyOfBoard();
             actuallyMove(boardCopy, move);
-
-            if (!isInCheck(piece.getTeamColor(), boardCopy)){
+            if(!isInCheck(piece.getTeamColor(), boardCopy)) {
                 validMoves.add(move);
             }
         }
-
         return validMoves;
+    }
+
+    //adds en passant capture to the list when pawn is allowed to do it
+    private void addEnPassantMove(ChessPiece piece, ChessPosition startPosition, Collection<ChessMove> moves){
+        //only pawns can do this
+        if (piece.getPieceType() != ChessPiece.PieceType.PAWN || lastMove == null){
+            return;
+        }
+        ChessPosition lastStart = lastMove.getStartPosition();
+        ChessPosition lastEnd = lastMove.getEndPosition();
+        ChessPiece lastPiece = board.getPiece(lastEnd);
+
+        //last move has to be the other team's pawn that jumped two rows and ended right next to this one
+        boolean enemyPawnNextdoor = lastPiece != null
+                && lastPiece.getPieceType() == ChessPiece.PieceType.PAWN
+                && lastPiece.getTeamColor() != piece.getTeamColor()
+                && lastStart.getColumn() == lastEnd.getColumn()
+                && Math.abs(lastStart.getRow() - lastEnd.getRow()) == 2
+                && lastEnd.getRow() == startPosition.getRow()
+                && Math.abs(lastEnd.getColumn() - startPosition.getColumn()) == 1;
+        if (!enemyPawnNextdoor) {
+            return;
+        }
+        //white pawns move up the board and black pawns go down
+        int direction = piece.getTeamColor() == TeamColor.WHITE ? 1 : -1;
+        //pawn lands on skipped square
+        ChessPosition enPassant = new ChessPosition(startPosition.getRow() + direction, lastEnd.getColumn());
+        if (board.getPiece(enPassant) == null){
+            moves.add(new ChessMove(startPosition, enPassant, null));
+        }
+    }
+
+    //adds castling moves to the list when this king is allowed to do it
+    private void addCastlingMoves(ChessPiece piece, ChessPosition startPosition, Collection<ChessMove> moves){
+        if (piece.getPieceType() != ChessPiece.PieceType.KING){
+            return;
+        }
+        boolean isWhite = piece.getTeamColor() == TeamColor.WHITE;
+        int row = isWhite ? 1 : 8;
+        boolean kingMoved = isWhite ? whiteKingMove : blackKingMove;
+        boolean leftRookMoved = isWhite ? whiteLeftRookMove : blackLeftRookMove;
+        boolean rightRookMoved = isWhite ? whiteRightRookMove : blackRightRookMove;
+
+        //king has to be in starting spot and not be in check
+        boolean kingCanCastle = !kingMoved
+                && startPosition.getRow() == row
+                && startPosition.getColumn() == 5
+                && !isInCheck(piece.getTeamColor());
+        if (!kingCanCastle) {
+            return;
+        }
+        //left side
+        if(!leftRookMoved) {
+            addCastle(piece, startPosition, moves, 1, new int[]{2,3,4},4,3);
+        }
+        //right side
+        if (!rightRookMoved) {
+            addCastle(piece, startPosition, moves, 8, new int[]{6,7},6,7);
+        }
+    }
+
+    //checks one side of the board and adds the castle as possible move if it can
+    private void addCastle(ChessPiece king, ChessPosition kingPos, Collection<ChessMove> moves,
+                           int rookCol, int[] emptyCols, int passCol, int endCol){
+        //rook has to be in rookCol
+        //emptyCol has to have no pieces
+        //passCol is what the king moves over
+        //endCol is where the king ends up
+        int row = kingPos.getRow();
+        //rook has to have not moved
+        ChessPiece rook = board.getPiece(new ChessPosition(row, rookCol));
+        if (rook == null
+                || rook.getPieceType() != ChessPiece.PieceType.ROOK
+                || rook.getTeamColor() != king.getTeamColor()) {
+            return;
+        }
+
+        //every spot between king and rook has to be empty
+        for (int col : emptyCols){
+            if (board.getPiece(new ChessPosition(row, col)) != null){
+                return;
+            }
+        }
+
+        //king can't move across a square where it would be in check, test on copy
+        ChessBoard boardCopy = board.copyOfBoard();
+        actuallyMove(boardCopy, new ChessMove(kingPos, new ChessPosition(row, passCol), null));
+        if (!isInCheck(king.getTeamColor(), boardCopy)){
+            moves.add(new ChessMove(kingPos, new ChessPosition(row, endCol), null));
+        }
     }
 
     /**
@@ -295,29 +251,31 @@ public class ChessGame {
 
     //change to private and also take a board so it checks the copy board and not the real one
     private boolean isInCheck(TeamColor teamColor, ChessBoard checkBoard) {
+        //has to be a king on the board
         ChessPosition kingPos = findKing(teamColor, checkBoard);
         if (kingPos == null){
             return false;
         }
-        //loop through every row and col
-        //create position and get piece
-        //if there is a piece on the other team
-        //get all moves for that other team piece
-        //loop through those moves
-        //if a move ends at the king's position is in check is true
+        //look at every square for a piece that can take the king
         for(int row = 1; row <= 8; row++){
-            for(int col=1; col<=8; col++){
+            for (int col = 1; col<=8; col++){
                 ChessPosition pos = new ChessPosition(row, col);
                 ChessPiece pieceThere = checkBoard.getPiece(pos);
-                if(pieceThere != null && pieceThere.getTeamColor() != teamColor){
-                    Collection<ChessMove> moves = pieceThere.pieceMoves(checkBoard, pos);
-                    for (ChessMove move : moves){
-                        if (move.getEndPosition().equals(kingPos)){
-                            return true;
-                        }
-                    }
-
+                boolean isOtherTeam = pieceThere != null && pieceThere.getTeamColor() != teamColor;
+                if (isOtherTeam && canMoveThere(checkBoard, pos, kingPos)){
+                    return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    //true when the piece in their og spot has a move that ends on a target spot
+    private boolean canMoveThere(ChessBoard checkBoard, ChessPosition fromSpot, ChessPosition goal){
+        ChessPiece attackPiece = checkBoard.getPiece(fromSpot);
+        for (ChessMove move : attackPiece.pieceMoves(checkBoard, fromSpot)){
+            if (move.getEndPosition().equals(goal)){
+                return true;
             }
         }
         return false;
@@ -330,30 +288,8 @@ public class ChessGame {
      * @return True if the specified team is in checkmate
      */
     public boolean isInCheckmate(TeamColor teamColor) {
-        //if team is not in check it isnt in checkmate
-        //look through every square on the board
-        //look at pieces on this team
-        //if any piece has a valid move it isnt checkmate
-        //if in check and no valid moves return true
-
-        if (!isInCheck(teamColor)){
-            return false;
-        }
-        for(int row = 1; row <= 8; row++){
-            for (int col=1; col<=8; col++){
-                ChessPosition pos = new ChessPosition(row, col);
-                ChessPiece piece = board.getPiece(pos);
-
-                if(piece != null && piece.getTeamColor()==teamColor){
-                    Collection<ChessMove> moves = validMoves(pos);
-
-                    if(moves != null && !moves.isEmpty()){
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
+        //king cant get out of being attacked
+        return isInCheck(teamColor) && !hasAnyValidMove(teamColor);
     }
 
     /**
@@ -364,29 +300,23 @@ public class ChessGame {
      * @return True if the specified team is in stalemate, otherwise false
      */
     public boolean isInStalemate(TeamColor teamColor) {
-        //if team is in check it can't be stalemate
-        //look through every square on the board
-        //only look at pieces belonging to this team
-        //if any piece has a valid move it isnt stalemate
-        //not in check and no valid moves return true
+        //king is safe but the team has no valid moves
+        return !isInCheck(teamColor) && !hasAnyValidMove(teamColor);
+    }
 
-        if (isInCheck(teamColor)){
-            return false;
-        }
+    //true when any piece on the team has at least one move they can make
+    private boolean hasAnyValidMove(TeamColor teamColor){
         for (int row = 1; row <= 8; row++){
-            for (int col=1; col<=8; col++){
+            for (int col = 1; col <= 8; col++){
                 ChessPosition pos = new ChessPosition(row, col);
                 ChessPiece piece = board.getPiece(pos);
-
-                if(piece != null && piece.getTeamColor() == teamColor){
-                    Collection<ChessMove> moves = validMoves(pos);
-                    if (moves != null && !moves.isEmpty()) {
-                        return false;
-                    }
+                boolean isMyPiece = piece != null && piece.getTeamColor() == teamColor;
+                if (isMyPiece && !validMoves(pos).isEmpty()){
+                    return true;
                 }
             }
         }
-        return true;
+        return false;
     }
 
     /**
@@ -419,7 +349,7 @@ public class ChessGame {
 
     //method for looking for the king on the board
     private ChessPosition findKing(ChessGame.TeamColor teamColor, ChessBoard checkBoard){
-        //loop through rows and columns
+        //go through rows and columns
         //position for square looked at and get piece there
         //if there is a piece see if it is a king and matches team
         //return this position if it does

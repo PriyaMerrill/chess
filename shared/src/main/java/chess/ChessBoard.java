@@ -69,7 +69,7 @@ public class ChessBoard {
 
     public ChessBoard copyOfBoard(){
         //create a new board
-        //loop through rows and cols
+        //go through rows and cols
         //look at all pieces on board
         //make a position for this square and get pieces from this board
         //if position has a piece on og board add that to the same position on new board

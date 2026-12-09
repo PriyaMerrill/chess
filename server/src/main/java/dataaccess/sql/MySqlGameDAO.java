@@ -22,7 +22,11 @@ public class MySqlGameDAO implements GameDAO {
     private GameData readGameData(ResultSet resultSet) throws SQLException {
         //game column has json text, Gson makes it an actual chess game
         ChessGame game = gson.fromJson(resultSet.getString("game"), ChessGame.class);
-        return new GameData(resultSet.getInt("gameID"), resultSet.getString("whiteUsername"), resultSet.getString("blackUsername"), resultSet.getString("gameName"), game);
+        return new GameData(resultSet.getInt("gameID"),
+                resultSet.getString("whiteUsername"),
+                resultSet.getString("blackUsername"),
+                resultSet.getString("gameName"),
+                game);
     }
 
     @Override

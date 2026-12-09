@@ -42,7 +42,11 @@ public class GameService {
         return gameDAO.listGames();
     }
 
-    public void joinGame(String authToken, String playerTeam, int gameID) throws UnauthorizedActionException, BadRequestException, AlreadyTakenException, DataAccessException{
+    public void joinGame(String authToken, String playerTeam, int gameID)
+            throws UnauthorizedActionException,
+            BadRequestException,
+            AlreadyTakenException,
+            DataAccessException{
         //first authData has to exist
         AuthData auth = authExists(authToken);
         //second get the game from a specific id

@@ -1,4 +1,4 @@
-package chess.PieceMoves;
+package chess.moves;
 
 import chess.*;
 
@@ -46,7 +46,11 @@ public class PawnMoves implements MovesCalculator{
         return movePawn;
     }
 
-    private void pawnCapture(ChessBoard board, ChessPosition position, Collection<ChessMove>movePawn, ChessGame.TeamColor myTeam, int nextRow, int promotionRow){
+    private void pawnCapture(ChessBoard board,
+                             ChessPosition position,
+                             Collection<ChessMove>movePawn,
+                             ChessGame.TeamColor myTeam,
+                             int nextRow, int promotionRow){
         int col = position.getColumn();
         int[] diagonals = {-1,1};
         for (int diagonal : diagonals){

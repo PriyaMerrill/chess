@@ -24,3 +24,7 @@ key new ideas:
 - <T> lets caller choose return type
 - test shape is set up the situation, do the one thing being tested, check the result
 - lambda can be used to delay a run and throw that goes to fast that assertThrows doesn't get the chance to catch it
+
+code quality changes:
+- guard clauses: if (not this case) {return;} replaces wrapping everything in an if
+- parameterize the difference; left and right castling was same code just different numbers
