@@ -347,12 +347,8 @@ public class ChessGame {
         return board;
     }
 
-    //method for looking for the king on the board
     private ChessPosition findKing(ChessGame.TeamColor teamColor, ChessBoard checkBoard){
-        //go through rows and columns
-        //position for square looked at and get piece there
-        //if there is a piece see if it is a king and matches team
-        //return this position if it does
+        //finds the square this team's king is standing on
         for(int row=1; row<=8; row++){
             for(int col=1; col<=8; col++){
                 ChessPosition position = new ChessPosition(row, col);

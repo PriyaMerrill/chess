@@ -68,12 +68,7 @@ public class ChessBoard {
     }
 
     public ChessBoard copyOfBoard(){
-        //create a new board
-        //go through rows and cols
-        //look at all pieces on board
-        //make a position for this square and get pieces from this board
-        //if position has a piece on og board add that to the same position on new board
-        //return new board
+        //makes a separate board with the same pieces in the same spots
         ChessBoard copy = new ChessBoard();
         for (int row = 1; row <= 8; row++){
             for (int col = 1; col <= 8; col++){
