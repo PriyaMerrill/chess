@@ -37,7 +37,7 @@ public class DrawBoard {
             //space everything out
             output.append(" ").append(letter).append(" ");
         }
-        output.append(" ").append(COLORS_RESET).append("\n");
+        output.append("   ").append(COLORS_RESET).append("\n");
     }
 
     //add a row to the board. row number, 8 squares, row number again
@@ -63,8 +63,8 @@ public class DrawBoard {
         }
         //red letters are white's blue letters are black's
         boolean whitePiece = piece.getTeamColor() == ChessGame.TeamColor.WHITE;
-        output.append(whitePiece ? SET_TEXT_COLOR_RED : SET_TEXT_COLOR_WHITE);
-        output.append("   ").append(pieceLetter(piece.getPieceType())).append(" ");
+        output.append(whitePiece ? SET_TEXT_COLOR_RED : SET_TEXT_COLOR_BLUE);
+        output.append(" ").append(pieceLetter(piece.getPieceType())).append(" ");
     }
 
     //letter for each kind of piece

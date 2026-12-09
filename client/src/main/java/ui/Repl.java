@@ -27,6 +27,9 @@ public class Repl {
 
         while(!result.equals("quit")){
             printPrompt();
+            if (!scanner.hasNextLine()){
+                break;
+            }
             String line = scanner.nextLine();
             //give line to the client and get back text to print
             try{

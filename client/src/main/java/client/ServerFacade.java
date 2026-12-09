@@ -122,7 +122,7 @@ public class ServerFacade {
                 return error.message();
             }
         } catch (RuntimeException exception) {
-
+            //body not json so fail
         }
         return "Error: request failed";
     }
