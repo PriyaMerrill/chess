@@ -43,6 +43,8 @@ public class WebSocketHandler {
             UserGameCommand command = gson.fromJson(context.message(), UserGameCommand.class);
             switch (command.getCommandType()){
                 case CONNECT -> connect(session, command);
+                case MAKE_MOVE -> makeMove(session,
+                        gson.fromJson(context.message(), MakeMoveCommand.class));
                 default -> sendError(session, "Error: command not supported yet");
             }
         } catch (DataAccessException exception) {
@@ -78,6 +80,65 @@ public class WebSocketHandler {
         String text = auth.username() + " joined the game as " + gameRole(auth.username(), game);
         connections.broadcast(game.gameID(), session, gson.toJson(new NotificationMessage(text)));
     }
+
+    //a player wants to move a piece
+    private void makeMove(Session session, MakeMoveCommand command) throws DataAccessException, IOException{
+        //has to be logged in
+        AuthData auth = authDAO.getAuth(command.getAuthToken());
+        if (auth == null) {
+            sendError(session, "Error: unauthorized");
+            return;
+        }
+        //game has to exist
+        GameData gameData = gameDAO.getGame(command.getGameID());
+        if(gameData == null){
+            sendError(session, "Error: game doesn't exist");
+            return;
+        }
+        ChessGame game = gameData.game();
+        //observers watch but dont move
+        ChessGame.TeamColor color = playerColor(auth.username(), gameData);
+        if (color == null){
+            sendError(session, "Error: observers can't make moves");
+            return;
+        }
+        //no moves after checkmate, stalemate, resign
+        if (game.isGameOver()){
+            sendError(session, "Error: the game is over");
+            return;
+        }
+        //players can only move when its their turn
+        if (color != game.getTeamTurn()){
+            sendError(session, "Error: not your turn");
+            return;
+        }
+        //chess rules see if move is allowed
+        ChessMove move = command.getMove();
+        try{
+            game.makeMove(move);
+        } catch (InvalidMoveException exception){
+            sendError(session, "Error: move is not legal");
+            return;
+        }
+        //see if check or checkmate
+        String status = statusText(game, gameData);
+        //save the changed game to database
+        gameDAO.updateGame(gameData);
+        int gameID = gameData.gameID();
+        //everyone gets new board
+        connections.broadcast(gameID, null, gson.toJson(new LoadGameMessage(game)));
+        //everyone except current player gets told what the move is
+        String text = auth.username() + " moved " +
+                positionText(move.getStartPosition())
+                + " to " + positionText(move.getEndPosition());
+        connections.broadcast(gameID, session,
+                gson.toJson(new NotificationMessage(text)));
+        if (status != null){
+            connections.broadcast(gameID, null,
+                    gson.toJson(new NotificationMessage(status)));
+        }
+    }
+
 
     //figures out what the player is joining for
     private String gameRole(String username, GameData game){
