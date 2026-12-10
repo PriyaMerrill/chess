@@ -80,19 +80,10 @@ public class WebSocketHandler {
     }
 
     //client wants to start watching or playing a game
-    private void connect(Session session, UserGameCommand command) throws DataAccessException, IOException{
-        //user has to be logged in
-        AuthData auth = authDAO.getAuth(command.getAuthToken());
-        if (auth == null) {
-            sendError(session, "Error: unauthorized");
-            return;
-        }
-        //game has to exist
-        GameData game = gameDAO.getGame(command.getGameID());
-        if (game == null) {
-            sendError(session, "Error: game doesn't exist");
-            return;
-        }
+    private void connect(Session session, UserGameCommand command) throws DataAccessException,
+            IOException, UnauthorizedActionException, BadRequestException{
+        AuthData auth = findAuth(command.getAuthToken());
+        GameData game = findGame(command.getGameID());
         //remember this connection
         connections.add(game.gameID(), session);
         //root client gets board
@@ -104,19 +95,10 @@ public class WebSocketHandler {
     }
 
     //a player wants to move a piece
-    private void makeMove(Session session, MakeMoveCommand command) throws DataAccessException, IOException{
-        //has to be logged in
-        AuthData auth = authDAO.getAuth(command.getAuthToken());
-        if (auth == null) {
-            sendError(session, "Error: unauthorized");
-            return;
-        }
-        //game has to exist
-        GameData gameData = gameDAO.getGame(command.getGameID());
-        if(gameData == null){
-            sendError(session, "Error: game doesn't exist");
-            return;
-        }
+    private void makeMove(Session session, MakeMoveCommand command) throws DataAccessException,
+            BadRequestException, UnauthorizedActionException, IOException{
+        AuthData auth = findAuth(command.getAuthToken());
+        GameData gameData = findGame(command.getGameID());
         ChessGame game = gameData.game();
         //observers watch but dont move
         ChessGame.TeamColor color = playerColor(auth.username(), gameData);
