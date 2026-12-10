@@ -32,3 +32,8 @@ UserGameCommand and ServerMessage already exist
 - map: game ID to a set of sessions, ConnectionManager class
 - the tests call the client who sent the command so the root client
 - most rules are send this to the root and send that to everyone else
+
+- records are immutable. to change one field create a new record, copying the other fields across
+- leave empties the seat and the game continues so another user can join that color
+- resign ends the game and the player keeps their seat
+- if a client closes the terminal without sending LEAVE their session stays. broadcast already skips closed sessions so nothing breaks
