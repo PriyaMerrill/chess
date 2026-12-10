@@ -24,6 +24,8 @@ public class ChessGame {
     private boolean whiteRightRookMove =false;
     private boolean blackRightRookMove =false;
 
+    private boolean gameOver = false;
+
     public ChessGame() {
         this.board = new ChessBoard();
         this.board.resetBoard();
@@ -190,6 +192,11 @@ public class ChessGame {
         //if it isnt put the original piece at the end spot
         //switch team turns
 
+        //no moves if game is ended
+        if (gameOver){
+            throw new InvalidMoveException();
+        }
+
         ChessPiece piece = board.getPiece(move.getStartPosition());
         if (piece == null || piece.getTeamColor() != team) {
             throw new InvalidMoveException();
@@ -327,6 +334,7 @@ public class ChessGame {
     public void setBoard(ChessBoard board) {
         this.board = board;
         lastMove = null;
+        gameOver = false;
 
         whiteKingMove = false;
         blackKingMove = false;
@@ -418,6 +426,17 @@ public class ChessGame {
             mainBoard.addPiece(move.getEndPosition(), piece);
         }
     }
+
+    //server can ask if the game already ended
+    public boolean isGameOver(){
+        return gameOver;
+    }
+
+    //server calls this when a player quits or a move ends in checkmate or stalemate
+    public void setGameOver(boolean gameOver){
+        this.gameOver = gameOver;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) {
