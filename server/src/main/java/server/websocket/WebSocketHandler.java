@@ -48,6 +48,7 @@ public class WebSocketHandler {
                 case MAKE_MOVE -> makeMove(session,
                         gson.fromJson(context.message(), MakeMoveCommand.class));
                 case RESIGN -> resign(session, command);
+                case LEAVE -> leave(session, command);
                 default -> sendError(session, "Error: command not supported yet");
             }
         } catch (DataAccessException | UnauthorizedActionException | BadRequestException exception) {
@@ -182,6 +183,32 @@ public class WebSocketHandler {
         //everyone is told
         String text = auth.username() + " resigned. Game over.";
         connections.broadcast(gameData.gameID(), null,
+                gson.toJson(new NotificationMessage(text)));
+    }
+
+    //client stops playing or watching
+    private void leave(Session session, UserGameCommand command) throws
+            DataAccessException, UnauthorizedActionException, BadRequestException, IOException {
+        AuthData auth = findAuth(command.getAuthToken());
+        GameData gameData = findGame(command.getGameID());
+        //null is the observer
+        ChessGame.TeamColor color = playerColor(auth.username(), gameData);
+        //seat is up for grabs after a player leaves
+        if (color == ChessGame.TeamColor.WHITE){
+            gameDAO.updateGame(new GameData(gameData.gameID(),
+                    null, gameData.blackUsername(),
+                    gameData.gameName(), gameData.game()));
+        }
+        if (color == ChessGame.TeamColor.BLACK){
+            gameDAO.updateGame(new GameData(gameData.gameID(),
+                    gameData.whiteUsername(), null,
+                    gameData.gameName(), gameData.game()));
+        }
+        //stop sending client messages when they leave
+        connections.remove(gameData.gameID(), session);
+        //everyone still in the game is told
+        String text = auth.username() + " left the game";
+        connections.broadcast(gameData.gameID(), session,
                 gson.toJson(new NotificationMessage(text)));
     }
 
