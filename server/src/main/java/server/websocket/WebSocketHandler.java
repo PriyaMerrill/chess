@@ -100,4 +100,10 @@ public class WebSocketHandler {
         }
         return null;
     }
+
+    //turns a chess position into text
+    private String positionText(ChessPosition position){
+        char column = (char)('a' + position.getColumn()-1);
+        return "" + column + position.getRow();
+    }
 }
