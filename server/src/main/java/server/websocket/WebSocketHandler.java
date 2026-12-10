@@ -47,6 +47,7 @@ public class WebSocketHandler {
                 case CONNECT -> connect(session, command);
                 case MAKE_MOVE -> makeMove(session,
                         gson.fromJson(context.message(), MakeMoveCommand.class));
+                case RESIGN -> resign(session, command);
                 default -> sendError(session, "Error: command not supported yet");
             }
         } catch (DataAccessException | UnauthorizedActionException | BadRequestException exception) {
@@ -157,6 +158,31 @@ public class WebSocketHandler {
             connections.broadcast(gameID, null,
                     gson.toJson(new NotificationMessage(status)));
         }
+    }
+
+    //a player gives up and the game ends
+    private void resign(Session session, UserGameCommand command) throws
+            DataAccessException, UnauthorizedActionException, BadRequestException, IOException{
+        //throw if token or game id is bad
+        AuthData auth = findAuth(command.getAuthToken());
+        GameData gameData = findGame(command.getGameID());
+
+        if (playerColor(auth.username(), gameData) == null){
+            sendError(session, "Error: observers can't resign");
+            return;
+        }
+        //can't resign a game that already ended
+        if (gameData.game().isGameOver()){
+            sendError(session, "Error: the game is already over");
+            return;
+        }
+        //mark the game finished
+        gameData.game().setGameOver(true);
+        gameDAO.updateGame(gameData);
+        //everyone is told
+        String text = auth.username() + " resigned. Game over.";
+        connections.broadcast(gameData.gameID(), null,
+                gson.toJson(new NotificationMessage(text)));
     }
 
 
