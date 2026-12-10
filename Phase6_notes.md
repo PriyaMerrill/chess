@@ -25,3 +25,10 @@ Implementation plan:
 UserGameCommand and ServerMessage already exist
 -my classes just have to add one field
 -subclasses that extend the big one
+
+- A session is one open connection to one client
+- to send something to a client, you send it through their session
+- the server has to remember which sessions are in which game
+- map: game ID to a set of sessions, ConnectionManager class
+- the tests call the client who sent the command so the root client
+- most rules are send this to the root and send that to everyone else
