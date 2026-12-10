@@ -8,7 +8,6 @@ import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.WsMessageContext;
-import server.Server;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -16,7 +15,12 @@ import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
 
-import static javax.management.remote.JMXConnectorFactory.connect;
+import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
+import chess.InvalidMoveException;
+import websocket.commands.MakeMoveCommand;
+
 
 //receives every websocket message and decides what to do with it
 public class WebSocketHandler {
@@ -84,5 +88,16 @@ public class WebSocketHandler {
             return "BLACK";
         }
         return "an observer";
+    }
+
+    //which color this user is playing
+    private ChessGame.TeamColor playerColor(String username, GameData game){
+        if(username.equals(game.whiteUsername())){
+            return ChessGame.TeamColor.WHITE;
+        }
+        if (username.equals(game.blackUsername())){
+            return ChessGame.TeamColor.BLACK;
+        }
+        return null;
     }
 }
