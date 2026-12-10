@@ -8,6 +8,8 @@ import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.WsMessageContext;
+import service.BadRequestException;
+import service.UnauthorizedActionException;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -47,7 +49,7 @@ public class WebSocketHandler {
                         gson.fromJson(context.message(), MakeMoveCommand.class));
                 default -> sendError(session, "Error: command not supported yet");
             }
-        } catch (DataAccessException exception) {
+        } catch (DataAccessException | UnauthorizedActionException | BadRequestException exception) {
             sendError(session, "Error: " + exception.getMessage());
         }
     }
@@ -55,6 +57,24 @@ public class WebSocketHandler {
     //sends an error message to one client only
     private void sendError(Session session, String text) throws IOException{
         session.getRemote().sendString(gson.toJson(new ErrorMessage(text)));
+    }
+
+    //looks up who sent the command
+    private AuthData findAuth(String authToken) throws DataAccessException, UnauthorizedActionException{
+        AuthData auth = authDAO.getAuth(authToken);
+        if (auth == null){
+            //sends error to root client
+            throw new UnauthorizedActionException("unauthorized");
+        }
+        return auth;
+    }
+    //looks up the game
+    private GameData findGame(int gameID) throws DataAccessException, BadRequestException{
+        GameData gameData = gameDAO.getGame(gameID);
+        if (gameData == null){
+            throw new BadRequestException("game doesn't exist");
+        }
+        return gameData;
     }
 
     //client wants to start watching or playing a game
