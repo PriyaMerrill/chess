@@ -106,4 +106,27 @@ public class WebSocketHandler {
         char column = (char)('a' + position.getColumn()-1);
         return "" + column + position.getRow();
     }
+
+    //after a move say if the next player is in check, checkmate, stalemate
+    private String statusText(ChessGame game, GameData gameData){
+        //this is player who is up next
+        ChessGame.TeamColor nextColor = game.getTeamTurn();
+        String nextPlayer = gameData.blackUsername();
+        if (nextColor == ChessGame.TeamColor.WHITE){
+            nextPlayer = gameData.whiteUsername();
+        }
+        //checkmate is also check
+        if (game.isInCheckmate(nextColor)) {
+            game.setGameOver(true);
+            return nextPlayer + " is in checkmate. Game over.";
+        }
+        if (game.isInStalemate(nextColor)){
+            game.setGameOver(true);
+            return "Stalemate. Game over.";
+        }
+        if (game.isInCheck(nextColor)){
+            return nextPlayer + " is in check";
+        }
+        return null;
+    }
 }
