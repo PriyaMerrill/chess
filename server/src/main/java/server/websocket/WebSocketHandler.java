@@ -1,15 +1,22 @@
 package server.websocket;
 
 import com.google.gson.Gson;
+import model.AuthData;
+import model.GameData;
 import org.eclipse.jetty.websocket.api.Session;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.WsMessageContext;
+import server.Server;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
+
+import static javax.management.remote.JMXConnectorFactory.connect;
 
 //receives every websocket message and decides what to do with it
 public class WebSocketHandler {
@@ -31,6 +38,7 @@ public class WebSocketHandler {
             //turn json text back to object
             UserGameCommand command = gson.fromJson(context.message(), UserGameCommand.class);
             switch (command.getCommandType()){
+                case CONNECT -> connect(session, command);
                 default -> sendError(session, "Error: command not supported yet");
             }
         } catch (DataAccessException exception) {
@@ -41,5 +49,40 @@ public class WebSocketHandler {
     //sends an error message to one client only
     private void sendError(Session session, String text) throws IOException{
         session.getRemote().sendString(gson.toJson(new ErrorMessage(text)));
+    }
+
+    //client wants to start watching or playing a game
+    private void connect(Session session, UserGameCommand command) throws DataAccessException, IOException{
+        //user has to be logged in
+        AuthData auth = authDAO.getAuth(command.getAuthToken());
+        if (auth == null) {
+            sendError(session, "Error: unauthorized");
+            return;
+        }
+        //game has to exist
+        GameData game = gameDAO.getGame(command.getGameID());
+        if (game == null) {
+            sendError(session, "Error: game doesn't exist");
+            return;
+        }
+        //remember this connection
+        connections.add(game.gameID(), session);
+        //root client gets board
+        session.getRemote().sendString(gson.toJson(new LoadGameMessage(game.game())));
+
+        //message about who just joined
+        String text = auth.username() + " joined the game as " + gameRole(auth.username(), game);
+        connections.broadcast(game.gameID(), session, gson.toJson(new NotificationMessage(text)));
+    }
+
+    //figures out what the player is joining for
+    private String gameRole(String username, GameData game){
+        if (username.equals(game.whiteUsername())){
+            return "WHITE";
+        }
+        if (username.equals(game.blackUsername())){
+            return "BLACK";
+        }
+        return "an observer";
     }
 }
