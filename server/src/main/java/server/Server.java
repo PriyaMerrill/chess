@@ -7,6 +7,7 @@ import dataaccess.sql.MySqlAuthDAO;
 import dataaccess.sql.MySqlGameDAO;
 import dataaccess.sql.MySqlUserDAO;
 import io.javalin.*;
+import server.websocket.WebSocketHandler;
 import service.*;
 import io.javalin.http.Context;
 
@@ -49,6 +50,11 @@ public class Server {
         javalin.get("/game", gameHandler::listGames);
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
+
+        //every websocket message sent to /ws goes to onMessage
+        WebSocketHandler webSocketHandler = new WebSocketHandler(authDAO, gameDAO);
+        javalin.ws("/ws", ws ->
+                ws.onMessage(webSocketHandler::onMessage));
 
         //Exception to status code
         javalin.exception(BadRequestException.class, (e,context) -> error(context, 400, e.getMessage()));
