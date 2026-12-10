@@ -10,8 +10,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class ChessClient {
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
+
+public class ChessClient implements ServerMessageObserver{
     private final ServerFacade facade;
+
+    private final int port;
+    private WebSocketFacade webSocket = null;
+    private Integer gameID = null;
+    private ChessGame game = null;
+    private ChessGame.TeamColor direction = ChessGame.TeamColor.WHITE;
 
     //logged in or logged out and get info from the last list
 
@@ -20,6 +31,7 @@ public class ChessClient {
 
     public ChessClient(int port){
         facade = new ServerFacade(port);
+        this.port = port;
     }
 
     //takes one line of input and returns the text to show
@@ -201,6 +213,37 @@ public class ChessClient {
         ChessBoard board = new ChessBoard();
         board.resetBoard();
         return DrawBoard.draw(board, direction);
+    }
+
+    //for WebSocketFacade whenever the server sends something
+    @Override
+    public void notify(ServerMessage message){
+        String text = switch (message.getServerMessageType()){
+            case LOAD_GAME -> loadGame((LoadGameMessage) message);
+            case ERROR -> ((ErrorMessage) message).getErrorMessage();
+            case NOTIFICATION -> ((NotificationMessage) message).getMessage();
+        };
+        System.out.print("\n" + text + "\n" + promptText());
+    }
+
+    //remember newest game and build board for user
+    private String loadGame(LoadGameMessage message){
+        game = message.getGame();
+        return DrawBoard.draw(game.getBoard(), direction);
+    }
+    public boolean inGame(){
+        return gameID != null;
+    }
+
+    //show what commands can be used
+    public String promptText(){
+        if(inGame()){
+            return "\n[IN_GAME] >>> ";
+        }
+        if(isLoggedIn()){
+            return "\n[LOGGED_IN] >>> ";
+        }
+        return "\n[LOGGED_OUT] >>> ";
     }
 
     //Repl builds prompt
