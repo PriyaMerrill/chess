@@ -1,7 +1,8 @@
 package server.websocket;
 
-import com.mysql.cj.Session;
+import org.eclipse.jetty.websocket.api.Session;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,6 +23,20 @@ public class ConnectionManager {
         Set<Session> sessions = connections.get(gameID);
         if (sessions != null){
             sessions.remove(session);
+        }
+    }
+
+    //send message to everyone in a game except one connection
+    public void broadcast(int gameID, Session exclude, String json) throws IOException{
+        Set<Session> sessions = connections.get(gameID);
+        if(sessions == null){
+            return;
+        }
+        for (Session session : sessions) {
+            //skip connections that have closed and excluded one
+            if (session.isOpen() && !session.equals(exclude)) {
+                session.getRemote().sendString(json);
+            }
         }
     }
 }
