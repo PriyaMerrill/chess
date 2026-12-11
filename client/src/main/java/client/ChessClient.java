@@ -1,6 +1,10 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.ChessPosition;
+
 import model.AuthData;
 import model.GameData;
 import ui.DrawBoard;
@@ -22,6 +26,7 @@ public class ChessClient implements ServerMessageObserver{
     private Integer gameID = null;
     private ChessGame game = null;
     private ChessGame.TeamColor direction = ChessGame.TeamColor.WHITE;
+    private boolean confirmingResign = false;
 
     //logged in or logged out and get info from the last list
 
@@ -46,6 +51,18 @@ public class ChessClient implements ServerMessageObserver{
 
         //What commands there are is based on the current state
         try {
+            if (confirmingResign){
+                return answerResign(command);
+            }
+            if (inGame()){
+                return switch (command){
+                    case "redraw" -> redraw();
+                    case "leave" -> leave();
+                    case "move" -> move(params);
+                    case "resign" -> resign();
+                    default -> help();
+                };
+            }
             if(!isLoggedIn()){
                 return switch(command){
                     case "register" -> register(params);
@@ -76,6 +93,17 @@ public class ChessClient implements ServerMessageObserver{
                     register <USERNAME> <PASSWORD> <EMAIL> - create an account
                     login <USERNAME> <PASSWORD> - sign in
                     quit - exit
+                    help - show list
+                    """;
+        }
+        if(inGame()){
+            return """
+                    redraw - show the board again
+                    move <FROM> <TO> [PIECE] - move a piece, like:
+                        move e2 e4 (PIECE is only for pawn promotion)
+                    highlight <SQUARE> - show where the piece on that square can move
+                    resign - give up the game
+                    leave - go back to the game list
                     help - show list
                     """;
         }
@@ -215,6 +243,86 @@ public class ChessClient implements ServerMessageObserver{
         direction = side;
         webSocket.connect(authToken, gameID);
     }
+
+    //draws newest board from server
+    private String redraw(){
+        if (game == null){
+            return ("The board is not here yet.");
+        }
+        return DrawBoard.draw(game.getBoard(), direction);
+    }
+
+    //tell server then forget the game
+    private String leave() throws ResponseException{
+        webSocket.leave(authToken, gameID);
+        webSocket = null;
+        gameID = null;
+        game = null;
+        return "You left the game";
+    }
+
+    //turns text into a position
+    private ChessPosition parsePosition(String text){
+        if (text.length() != 2){
+            return null;
+        }
+        int col = Character.toLowerCase(text.charAt(0)) - 'a' + 1;
+        int row = text.charAt(1) - '0';
+        if (col<1 || col>8 || row<1 || row>8){
+            return null;
+        }
+        return new ChessPosition(row, col);
+    }
+
+    //turns a word into a promo piece
+    private ChessPiece.PieceType parsePromo(String text){
+        return switch (text.toLowerCase()){
+            case "queen" -> ChessPiece.PieceType.QUEEN;
+            case "rook" -> ChessPiece.PieceType.ROOK;
+            case "bishop" -> ChessPiece.PieceType.ROOK;
+            case "knight" -> ChessPiece.PieceType.KNIGHT;
+            default -> null;
+        };
+    }
+
+    //checks the typing then sends the move and server decides it move is good
+    private String move(String[] params) throws ResponseException{
+        if (params.length != 2 && params.length != 3){
+            return "Usage: move <FROM> <TO> [PIECE]   like: move e2 e4";
+        }
+        ChessPosition start = parsePosition(params[0]);
+        ChessPosition end = parsePosition(params[1]);
+        if (start == null || end == null){
+            return "Squares are a letter a-h then a number 1-8, like e2.";
+        }
+        ChessPiece.PieceType promotion = null;
+        if (params.length == 3){
+            promotion = parsePromo(params[2]);
+            if (promotion == null){
+                return "Promotion piece must be queen, rook, bishop or knight.";
+            }
+        }
+        webSocket.makeMove(authToken, gameID, new ChessMove(start, end, promotion));
+        return "";
+    }
+
+    //asks if player is resigning
+    private String resign(){
+        confirmingResign = true;
+        return "Are you sure you want to resign? Type yes to resign, anything else to keep playing.";
+    }
+
+    //answers question about resigning
+    private String answerResign(String answer) throws ResponseException{
+        confirmingResign = false;
+        if(!answer.equals("yes")){
+            return "Resign cancelled";
+        }
+        webSocket.resign(authToken, gameID);
+        return "";
+    }
+
+
     //for WebSocketFacade whenever the server sends something
     @Override
     public void notify(ServerMessage message){
