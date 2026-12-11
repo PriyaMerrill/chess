@@ -9,9 +9,7 @@ import model.AuthData;
 import model.GameData;
 import ui.DrawBoard;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -60,6 +58,7 @@ public class ChessClient implements ServerMessageObserver{
                     case "leave" -> leave();
                     case "move" -> move(params);
                     case "resign" -> resign();
+                    case "highlight" -> highlight(params);
                     default -> help();
                 };
             }
@@ -279,7 +278,7 @@ public class ChessClient implements ServerMessageObserver{
         return switch (text.toLowerCase()){
             case "queen" -> ChessPiece.PieceType.QUEEN;
             case "rook" -> ChessPiece.PieceType.ROOK;
-            case "bishop" -> ChessPiece.PieceType.ROOK;
+            case "bishop" -> ChessPiece.PieceType.BISHOP;
             case "knight" -> ChessPiece.PieceType.KNIGHT;
             default -> null;
         };
@@ -322,6 +321,25 @@ public class ChessClient implements ServerMessageObserver{
         return "";
     }
 
+
+    private String highlight(String [] params) {
+        if (params.length != 1) {
+            return "Usage: highlight <SQUARE>   like: highlight e2";
+        }
+        ChessPosition start = parsePosition(params[0]);
+        if (start == null) {
+            return "Squares are a letter a-h then a number 1-8.";
+        }
+        if (game == null || game.getBoard().getPiece(start) == null) {
+            return "There is no piece on that square.";
+        }
+        //collect squares that piece can end on
+        Set<ChessPosition> targets = new HashSet<>();
+        for (ChessMove legalMove : game.validMoves(start)) {
+            targets.add(legalMove.getEndPosition());
+        }
+        return DrawBoard.draw(game.getBoard(), direction, start, targets);
+    }
 
     //for WebSocketFacade whenever the server sends something
     @Override

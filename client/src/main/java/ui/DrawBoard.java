@@ -5,6 +5,7 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.Set;
 import static ui.EscapeSequences.*;
 
 public class DrawBoard {
@@ -15,13 +16,19 @@ public class DrawBoard {
 
     //draw board method, direction is side at the bottom of the screen
     public static String draw(ChessBoard board, ChessGame.TeamColor direction){
+        //no highlighting: nothing selected and no targets
+        return draw(board, direction, null, Set.of());
+    }
+    //same board but the selected square is yellow and the target squares are green
+    public static String draw(ChessBoard board, ChessGame.TeamColor direction,
+                              ChessPosition selected, Set<ChessPosition> targets){
         boolean whitePOV = direction != ChessGame.TeamColor.BLACK;
         StringBuilder output = new StringBuilder();
         columnLabels(output, whitePOV);
         //top of screen to bottom of screen
         for (int step=0; step<BOARD_LENGTH; step++){
             int row = whitePOV ? BOARD_LENGTH - step : step + 1;
-            addRow(output, board, row, whitePOV);
+            addRow(output, board, row, whitePOV, selected, targets);
         }
         columnLabels(output, whitePOV);
         return output.toString();
@@ -41,22 +48,33 @@ public class DrawBoard {
     }
 
     //add a row to the board. row number, 8 squares, row number again
-    private static void addRow(StringBuilder output, ChessBoard board, int row, boolean whitePOV){
+    private static void addRow(StringBuilder output, ChessBoard board, int row, boolean whitePOV,
+                               ChessPosition selected, Set<ChessPosition> targets){
         String rowLabel = BOARD_COLORS + " " + row + " ";
         output.append(rowLabel);
         for (int step=0; step<BOARD_LENGTH; step++){
             //pieces sit under the right letter
             int col = whitePOV ? step + 1 : BOARD_LENGTH - step;
-            addSquare(output, board, row, col);
+            ChessPosition position = new ChessPosition(row, col);
+            output.append(squareColor(position, selected, targets));
+            addPiece(output, board.getPiece(position));
         }
         output.append(rowLabel).append(COLORS_RESET).append("\n");
     }
-    //adds one square with its background color and the piece thats on it
-    private static void addSquare(StringBuilder output, ChessBoard board, int row, int col){
-        boolean lightSquare = (row + col) % 2 == 1;
-        output.append(lightSquare ? SET_BG_COLOR_WHITE : SET_BG_COLOR_BLACK);
-        ChessPiece piece = board.getPiece(new ChessPosition(row, col));
-        //empty piece
+    //picks the background: yellow for the chosen piece, green for where it can go
+    private static String squareColor(ChessPosition position, ChessPosition selected, Set<ChessPosition> targets){
+        if (position.equals(selected)){
+            return SET_BG_COLOR_YELLOW;
+        }
+        boolean lightSquare = (position.getRow() + position.getColumn()) % 2 == 1;
+        if (targets.contains(position)){
+            return lightSquare ? SET_BG_COLOR_GREEN : SET_BG_COLOR_DARK_GREEN;
+        }
+        return lightSquare ? SET_BG_COLOR_WHITE : SET_BG_COLOR_BLACK;
+    }
+
+    //adds the piece letter in its color, or blank space for an empty square
+    private static void addPiece(StringBuilder output, ChessPiece piece){
         if (piece == null){
             output.append("   ");
             return;
