@@ -1,6 +1,5 @@
 package client;
 
-import chess.ChessBoard;
 import chess.ChessGame;
 import model.AuthData;
 import model.GameData;
@@ -177,11 +176,11 @@ public class ChessClient implements ServerMessageObserver{
         }
         //talk to the server with the game id and draw up the game
         facade.joinGame(authToken, color, game.gameID());
-        ChessGame.TeamColor direction = ChessGame.TeamColor.valueOf(color);
-        return "Joined " + game.gameName() + " as " + color + "\n" + makeStartBoard(direction);
+        enterGame(game.gameID(), ChessGame.TeamColor.valueOf(color));
+        return "Joined " + game.gameName() + " as " + color;
     }
 
-    private String observeGame(String[] params) {
+    private String observeGame(String[] params) throws ResponseException{
         //just shows a game's board
         if (params.length != 1){
             return "Usage: observe <NUMBER>";
@@ -190,7 +189,8 @@ public class ChessClient implements ServerMessageObserver{
         if (game == null){
             return "That's not a game number from the list. Check the list to see the games.";
         }
-        return "Observing " + game.gameName() + "\n" + makeStartBoard(ChessGame.TeamColor.WHITE);
+        enterGame(game.gameID(), ChessGame.TeamColor.WHITE);
+        return "Observing " + game.gameName();
     }
 
     //convert what they user entered into that game from the last list
@@ -208,13 +208,13 @@ public class ChessClient implements ServerMessageObserver{
         return lastGames.get(number - 1);
     }
 
-    //draw start position
-    private String makeStartBoard(ChessGame.TeamColor direction){
-        ChessBoard board = new ChessBoard();
-        board.resetBoard();
-        return DrawBoard.draw(board, direction);
+    //opens websocket and tells server which game we're in
+    private void enterGame(int joinedGameID, ChessGame.TeamColor side) throws ResponseException{
+        webSocket = new WebSocketFacade(port, this);
+        gameID = joinedGameID;
+        direction = side;
+        webSocket.connect(authToken, gameID);
     }
-
     //for WebSocketFacade whenever the server sends something
     @Override
     public void notify(ServerMessage message){
